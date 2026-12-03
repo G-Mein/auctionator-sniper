@@ -1,14 +1,14 @@
 # Changelog - AuctionatorSniperBuyout
 
 ## v1.1.0 (2026-12-03)
-- Neu: Vollstaendige 5-Sprachen-Lokalisierung (`Locale.lua`: `enUS`/`enGB` Default + `deDE`, `esES`/`esMX`, `frFR`, `ruRU`) fuer UI-Tab, Tooltips, Scanner, Buyer, Optionen und Slash-Commands sowie TOC `Notes-*`.
-- Neu: CurseForge-Packaging via `.pkgmeta` (`package-as: AuctionatorSniperBuyout`, `manual-changelog: CHANGELOG.md`, `ignore`-Liste), `512x512` `AuctionatorSniperBuyout.png` Logo und `## X-Website` (`https://github.com/G-Mein/auctionator-sniper`).
-- Geaendert: Pflicht-Abhaengigkeit zu **Auctionator** explizit ueber `## Dependencies: Auctionator` und `## RequiredDeps: Auctionator` im `.toc` sowie in `README.md` hinterlegt.
+- Added: Full 5-language localization (`Locale.lua`: `enUS`/`enGB` default + `deDE`, `esES`/`esMX`, `frFR`, `ruRU`) for the UI tab, tooltips, scanner, buyer, options, slash commands, and TOC `Notes-*`.
+- Added: CurseForge packaging via `.pkgmeta` (`package-as: AuctionatorSniperBuyout`, `manual-changelog: CHANGELOG.md`, `ignore` list), `512x512` `AuctionatorSniperBuyout.png` logo, and `## X-Website` (`https://github.com/G-Mein/auctionator-sniper`).
+- Changed: Declared explicit required dependency on **Auctionator** via `## Dependencies: Auctionator` and `## RequiredDeps: Auctionator` in `.toc` and `README.md`, and adjusted UI button widths and summary anchor for localized labels.
 
 ## v1.0.0 (2026-11-24)
-- Neu: Companion-Addon `AuctionatorSniperBuyout` fuer WoW Forever `16001` (`Dependencies: Auctionator` v352).
-- Neu: Nativer 5. AH-Tab `Sniper` via `Auctionator.Tabs.Register` + `LibAHTab-1-0` mit eigenem 256x256 Medaillon-Artwork `logo.tga`.
-- Neu: Automatische Analyse nach Auctionator Full Scan (`IncrementalScan` + `ReplicateScan`) sowie manuelle DB-Analyse mit time-sliced Batches und asynchroner Item-Daten-Aufloesung.
-- Neu: Sortierung `Nach Gewinn` (gesamt / pro Stueck), `Pro Item (A-Z)`, Buyout, Vendor-Wert und Menge sowie Textsuche und Mindestgewinn-/Margen-Filter.
-- Neu: Sichere Hardware-Klick-Direktkauf-FSM fuer Non-Commodities (`PlaceBid`) und Commodities (`StartCommoditiesPurchase` -> harter Vendor-Preis-Guard -> 2-Arg `ConfirmCommoditiesPurchase`) inkl. Browse-Fallback fuer Replicate-Gear.
-- Neu: Blizzard-Settings-Integration (`/asb`, `/sniper`, Addon Compartment, Reset).
+- Added: Companion addon `AuctionatorSniperBuyout` for WoW Forever `16001` (`Dependencies: Auctionator` v352).
+- Added: Native 5th AH tab `Sniper` via `Auctionator.Tabs.Register` + `LibAHTab-1-0` with custom `256x256` medallion artwork `logo.tga`.
+- Added: Automatic analysis after Auctionator Full Scan (`IncrementalScan` + `ReplicateScan`) plus manual DB analysis with time-sliced batches and asynchronous item data resolution.
+- Added: Sorting by total/unit profit, item name (A-Z), buyout, vendor value, and quantity, plus text search and minimum profit/margin filters.
+- Added: Safe hardware-click direct-buy state machine for non-commodities (`PlaceBid`) and commodities (`StartCommoditiesPurchase` -> hard vendor-price guard -> 2-arg `ConfirmCommoditiesPurchase`) including browse fallback for Replicate gear.
+- Added: Blizzard Settings integration (`/asb`, `/sniper`, Addon Compartment, Reset).
