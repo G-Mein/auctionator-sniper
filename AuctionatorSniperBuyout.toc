@@ -7,7 +7,7 @@
 ## Notes-frFR: Affiche tous les objets en achat immédiat sous le prix marchand après un Full Scan Auctionator (triés par objet et profit) avec achat direct. Requiert Auctionator.
 ## Notes-ruRU: Показывает все предметы с выкупом ниже цены торговца после полного скана Auctionator (сортировка по предмету и прибыли) с прямой покупкой. Требует Auctionator.
 ## Author: G-Mein
-## Version: 1.1.0
+## Version: 1.1.1
 ## X-Website: https://github.com/G-Mein/auctionator-sniper
 # ## X-Curse-Project-ID: YOUR_PROJECT_ID
 ## Dependencies: Auctionator

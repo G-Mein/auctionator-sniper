@@ -1,5 +1,8 @@
 # Changelog - AuctionatorSniperBuyout
 
+## v1.1.1 (2026-12-03)
+- Changed: Translated `README.md` and `CHANGELOG.md` to English as the primary documentation language.
+
 ## v1.1.0 (2026-12-03)
 - Added: Full 5-language localization (`Locale.lua`: `enUS`/`enGB` default + `deDE`, `esES`/`esMX`, `frFR`, `ruRU`) for the UI tab, tooltips, scanner, buyer, options, slash commands, and TOC `Notes-*`.
 - Added: CurseForge packaging via `.pkgmeta` (`package-as: AuctionatorSniperBuyout`, `manual-changelog: CHANGELOG.md`, `ignore` list), `512x512` `AuctionatorSniperBuyout.png` logo, and `## X-Website` (`https://github.com/G-Mein/auctionator-sniper`).
