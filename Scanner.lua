@@ -5,7 +5,7 @@ local Scanner = {
 	scanSource = nil,
 	scanTimestamp = nil,
 	progress = 0,
-	statusMessage = "Bereit. Bitte einen Auctionator Full Scan starten.",
+	statusMessage = NS.L.SCAN_READY,
 	scanGen = 0,
 	rawItems = {},
 	rawItemsByKey = {},
@@ -257,22 +257,24 @@ function Scanner:Init()
 end
 
 function Scanner:NotifyScanStart(sourceLabel)
+	local label = tostring(sourceLabel or "Scan")
 	StopAsyncLoader()
 	self.scanGen = self.scanGen + 1
 	self.state = "SCANNING_AH"
-	self.scanSource = sourceLabel
+	self.scanSource = label
 	self.progress = 0.05
-	self.statusMessage = string.format("%s-Scan laeuft (warte auf AH-Daten)...", sourceLabel)
+	self.statusMessage = string.format(NS.L.SCAN_RUNNING_WAIT, label)
 	NS.FireCallback("SCAN_PROGRESS", self.progress, self.statusMessage)
 end
 
 function Scanner:NotifyScanProgress(sourceLabel, frac)
+	local label = tostring(sourceLabel or "Scan")
 	self.state = "SCANNING_AH"
-	self.scanSource = sourceLabel
+	self.scanSource = label
 	self.progress = NS.Clamp(tonumber(NS.SafeVal(frac)) or 0, 0, 1)
 	self.statusMessage = string.format(
-		"%s-Scan laeuft: %d%%",
-		sourceLabel,
+		NS.L.SCAN_RUNNING_PCT,
+		label,
 		math.floor(self.progress * 100 + 0.5)
 	)
 	NS.FireCallback("SCAN_PROGRESS", self.progress, self.statusMessage)
@@ -280,11 +282,12 @@ end
 
 function Scanner:NotifyScanFailed(sourceLabel)
 	if self.state == "SCANNING_AH" then
+		local label = tostring(sourceLabel or "Scan")
 		StopAsyncLoader()
 		self.scanGen = self.scanGen + 1
 		self.state = "FAILED"
 		self.progress = 0
-		self.statusMessage = sourceLabel .. "-Scan abgebrochen oder fehlgeschlagen."
+		self.statusMessage = string.format(NS.L.SCAN_FAILED, label)
 		NS.FireCallback("SCAN_FAILED", self.statusMessage)
 	end
 end
@@ -517,18 +520,20 @@ local function FinishAnalysis(sourceLabel, itemMap, gen)
 		NS.Buyer:SyncAfterScan(Scanner.rawItemsByKey)
 	end
 	Scanner:ApplyFiltersAndSort()
+	local label = tostring(sourceLabel or "Scan")
 	Scanner.statusMessage = string.format(
-		"Analyse (%s): %d Items unter Vendor-Wert | Gewinn: %s",
-		sourceLabel,
+		NS.L.SCAN_DONE_FMT,
+		label,
 		Scanner.summary.itemCount,
 		NS.FormatMoney(Scanner.summary.totalProfit)
 	)
-	NS.FireCallback("SCAN_COMPLETE", Scanner.summary, sourceLabel)
+	NS.FireCallback("SCAN_COMPLETE", Scanner.summary, label)
 end
 
 local function ScheduleFinalize(sourceLabel, itemMap, gen)
+	local label = tostring(sourceLabel or "Scan")
 	local doneFn = function()
-		FinishAnalysis(sourceLabel, itemMap, gen)
+		FinishAnalysis(label, itemMap, gen)
 	end
 	if waitingCount <= 0 then
 		doneFn()
@@ -536,9 +541,9 @@ local function ScheduleFinalize(sourceLabel, itemMap, gen)
 	end
 	activeFinalize = doneFn
 	Scanner.statusMessage = string.format(
-		"Lade %d fehlende Item-Daten (%s)...",
+		NS.L.SCAN_LOADING_ITEMS,
 		waitingCount,
-		sourceLabel
+		label
 	)
 	NS.FireCallback("SCAN_PROGRESS", 0.95, Scanner.statusMessage)
 	local thisTimer
@@ -604,7 +609,7 @@ end
 
 function Scanner:AnalyzeReplicateData(fixedScanData)
 	local playerName = NS.SafePlayerName()
-	RunBatchAnalysis("replicate", "Replicate", "Analysiere Replicate-Scan: %d / %d", fixedScanData, function(row, itemMap, gen)
+	RunBatchAnalysis("replicate", "Replicate", NS.L.SCAN_PROGRESS_REPLICATE, fixedScanData, function(row, itemMap, gen)
 		if type(row) ~= "table" or type(row.replicateInfo) ~= "table" then
 			return
 		end
@@ -634,7 +639,7 @@ function Scanner:AnalyzeReplicateData(fixedScanData)
 end
 
 function Scanner:AnalyzeIncrementalData(rawScan)
-	RunBatchAnalysis("incremental", "FullScan", "Analysiere Full Scan: %d / %d", rawScan, function(result, itemMap, gen)
+	RunBatchAnalysis("incremental", "FullScan", NS.L.SCAN_PROGRESS_FULLSCAN, rawScan, function(result, itemMap, gen)
 		if type(result) ~= "table" or type(result.itemKey) ~= "table" then
 			return
 		end
@@ -674,7 +679,7 @@ function Scanner:AnalyzeAuctionatorDB()
 		StopAsyncLoader()
 		self.scanGen = self.scanGen + 1
 		self.state = "FAILED"
-		self.statusMessage = "Keine Auctionator-Datenbank geladen."
+		self.statusMessage = NS.L.SCAN_NO_DB
 		NS.FireCallback("SCAN_FAILED", self.statusMessage)
 		return
 	end
@@ -697,7 +702,7 @@ function Scanner:AnalyzeAuctionatorDB()
 		end
 	end
 
-	RunBatchAnalysis("database", "Datenbank", "Pruefe Auctionator-DB: %d / %d", keys, function(dbKey, itemMap, gen)
+	RunBatchAnalysis("database", NS.L.SCAN_SRC_DB, NS.L.SCAN_PROGRESS_DB, keys, function(dbKey, itemMap, gen)
 		local priceEntry = aDb[dbKey]
 		if not (priceEntry and priceEntry.m and priceEntry.m > 0) then
 			return
@@ -738,7 +743,7 @@ end
 
 function Scanner:StartFullScan()
 	if not NS.IsAuctionHouseOpen() then
-		NS.Print("Bitte zuerst das Auktionshaus oeffnen.")
+		NS.Print(NS.L.SCAN_OPEN_AH)
 		return false
 	end
 	local useReplicate = Auctionator
@@ -752,7 +757,7 @@ function Scanner:StartFullScan()
 	end
 	local ref = Auctionator and Auctionator.State and Auctionator.State.IncrementalScanFrameRef
 	if not ref or type(ref.InitiateScan) ~= "function" then
-		NS.Print("Auctionator FullScan-Frame ist noch nicht bereit.")
+		NS.Print(NS.L.SCAN_FULLSCAN_NOT_READY)
 		return false
 	end
 	ref:InitiateScan()
@@ -761,12 +766,12 @@ end
 
 function Scanner:StartReplicateScan()
 	if not NS.IsAuctionHouseOpen() then
-		NS.Print("Bitte zuerst das Auktionshaus oeffnen.")
+		NS.Print(NS.L.SCAN_OPEN_AH)
 		return false
 	end
 	local ref = Auctionator and Auctionator.State and Auctionator.State.FullScanFrameRef
 	if not ref or type(ref.InitiateScan) ~= "function" then
-		NS.Print("Auctionator ReplicateScan-Frame ist noch nicht bereit.")
+		NS.Print(NS.L.SCAN_REPLICATE_NOT_READY)
 		return false
 	end
 	ref:InitiateScan()

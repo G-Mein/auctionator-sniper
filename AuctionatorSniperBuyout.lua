@@ -25,7 +25,7 @@ RegisterSniperTab()
 
 function NS.OpenSniperTab()
 	if not NS.IsAuctionHouseOpen() then
-		NS.Print("Bitte zuerst ein Auktionshaus öffnen (Sniper ist dort der Tab 'Sniper').")
+		NS.Print(NS.L.MAIN_OPEN_AH_FIRST)
 		return false
 	end
 	if type(LibStub) == "function" then
@@ -35,7 +35,7 @@ function NS.OpenSniperTab()
 			return true
 		end
 	end
-	NS.Print("Sniper-Tab ist noch nicht initialisiert.")
+	NS.Print(NS.L.MAIN_TAB_NOT_READY)
 	return false
 end
 
@@ -109,7 +109,7 @@ NS.RegisterCallback("SCAN_COMPLETE", function(summary, sourceLabel)
 
 	if db.chatSummary then
 		NS.Print(string.format(
-			"%s abgeschlossen: %d Item(s) unter Vendor-Wert | Gewinn: +%s",
+			NS.L.MAIN_SCAN_SUMMARY,
 			tostring(sourceLabel or "Scan"),
 			count,
 			NS.FormatMoney(profit)
@@ -142,20 +142,20 @@ SlashCmdList["AUCTIONATORSNIPERBUYOUT"] = function(msg)
 		local sc = NS.Scanner
 		local b = NS.Buyer
 		NS.Print(string.format(
-			"Status: %s | Treffer: %d | Session: %d gekauft (+%s)",
-			sc.statusMessage or "Bereit",
+			NS.L.MAIN_STATUS_LINE,
+			sc.statusMessage or NS.L.MAIN_STATUS_READY,
 			(sc.summary and sc.summary.itemCount) or 0,
 			b.sessionBoughtQty or 0,
 			NS.FormatMoney(b.sessionProfitCopper or 0)
 		))
 	elseif cmd == "help" or cmd == "?" then
-		NS.Print("Befehle: /asb (Tab öffnen), /asb scan, /asb replicate, /asb db, /asb options, /asb status")
+		NS.Print(NS.L.MAIN_HELP)
 	else
 		if NS.IsAuctionHouseOpen() then
 			NS.OpenSniperTab()
 		else
 			NS.OpenSettings()
-			NS.Print("Tipp: Im Auktionshaus findest du unten den Tab 'Sniper'.")
+			NS.Print(NS.L.MAIN_TIP)
 		end
 	end
 end

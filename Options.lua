@@ -88,15 +88,16 @@ function Options:Init()
 		return
 	end
 
+	local L = NS.L
 	local mainCat, mainLayout = Settings.RegisterVerticalLayoutCategory("Auctionator Sniper Buyout")
 	self.mainCategory = mainCat
 
-	AddSectionHeader(mainLayout, "Scanner & Profit-Filter")
+	AddSectionHeader(mainLayout, L.OPT_SEC_SCANNER)
 
 	RegisterMappedSlider(
 		mainCat,
 		"ASB_OPT_MIN_PROFIT_SILVER",
-		"Mindestgewinn (Silber)",
+		L.OPT_MIN_PROFIT_SILVER,
 		0,
 		0,
 		500,
@@ -117,17 +118,17 @@ function Options:Init()
 		function(v)
 			local s = math.floor(tonumber(v) or 0)
 			if s <= 0 then
-				return "Ab 1 Kupfer"
+				return L.OPT_MIN_PROFIT_1C
 			end
-			return tostring(s) .. " Silber"
+			return string.format(L.OPT_MIN_PROFIT_SILVER_FMT, s)
 		end,
-		"Zeigt nur Items, deren Stückgewinn (Vendor minus Buyout) mindestens diesem Wert entspricht."
+		L.OPT_MIN_PROFIT_TIP
 	)
 
 	RegisterMappedSlider(
 		mainCat,
 		"ASB_OPT_MIN_PROFIT_PCT",
-		"Mindestmarge (%)",
+		L.OPT_MIN_MARGIN,
 		NS.DEFAULTS.minProfitPercent,
 		0,
 		100,
@@ -142,36 +143,36 @@ function Options:Init()
 		function(v)
 			local pct = math.floor(tonumber(v) or 0)
 			if pct <= 0 then
-				return "Aus (ab 1c)"
+				return L.OPT_MIN_MARGIN_OFF
 			end
-			return tostring(pct) .. " %"
+			return string.format(L.OPT_MIN_MARGIN_FMT, pct)
 		end,
-		"Filtert zusätzlich nach minimaler Gewinnspanne im Verhältnis zum Kaufpreis."
+		L.OPT_MIN_MARGIN_TIP
 	)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_HIDE_OWN",
 		"hideOwnAuctions",
-		"Eigene Auktionen ausblenden",
-		"Blendet Treffer aus, bei denen nur eigene Auktionen unter dem Vendor-Wert liegen. Beim Kauf werden eigene Auktionen immer ausgeschlossen."
+		L.OPT_HIDE_OWN,
+		L.OPT_HIDE_OWN_TIP
 	)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_DB_TODAY_ONLY",
 		"dbScanTodayOnly",
-		"DB-Prüfung nur für heutige Scan-Preise",
-		"Begrenzt den manuellen Button 'DB prüfen' auf Preise, die heute in Auctionator erfasst wurden."
+		L.OPT_DB_TODAY,
+		L.OPT_DB_TODAY_TIP
 	)
 
-	AddSectionHeader(mainLayout, "Sortierung & Direktkauf-Sicherheit")
+	AddSectionHeader(mainLayout, L.OPT_SEC_SORT_BUY)
 
 	local sortSetting = Settings.RegisterProxySetting(
 		mainCat,
 		"ASB_OPT_DEFAULT_SORT",
 		Settings.VarType.String,
-		"Standard-Sortierung",
+		L.OPT_DEFAULT_SORT,
 		NS.DEFAULTS.defaultSortField,
 		function()
 			return NS.GetDB().defaultSortField or NS.DEFAULTS.defaultSortField
@@ -190,19 +191,19 @@ function Options:Init()
 	)
 	local function GetSortOptions()
 		local c = Settings.CreateControlTextContainer()
-		c:Add("totalProfit", "Nach Gewinn gesamt (absteigend)", "Zeigt zuerst die Items mit dem größten Gesamtgewinn.")
-		c:Add("unitProfit", "Nach Gewinn pro Stück (absteigend)", "Zeigt zuerst den höchsten Einzelgewinn.")
-		c:Add("name", "Pro Item (Alphabetisch A-Z)", "Sortiert die Trefferliste übersichtlich pro Item-Name.")
-		c:Add("buyout", "Günstigster Buyout (aufsteigend)", "Zeigt zuerst die Items mit dem geringsten Kaufpreis.")
+		c:Add("totalProfit", L.OPT_SORT_TOTAL, L.OPT_SORT_TOTAL_TIP)
+		c:Add("unitProfit", L.OPT_SORT_UNIT, L.OPT_SORT_UNIT_TIP)
+		c:Add("name", L.OPT_SORT_NAME, L.OPT_SORT_NAME_TIP)
+		c:Add("buyout", L.OPT_SORT_BUYOUT, L.OPT_SORT_BUYOUT_TIP)
 		return c:GetData()
 	end
-	Settings.CreateDropdown(mainCat, sortSetting, GetSortOptions, "Wählt die Standardsortierung nach jedem Full Scan.")
+	Settings.CreateDropdown(mainCat, sortSetting, GetSortOptions, L.OPT_DEFAULT_SORT_TIP)
 	table.insert(registeredVars, "ASB_OPT_DEFAULT_SORT")
 
 	RegisterMappedSlider(
 		mainCat,
 		"ASB_OPT_MAX_BUYOUT_GOLD",
-		"Max. Kaufpreis pro Klick (Gold)",
+		L.OPT_MAX_BUYOUT_GOLD,
 		0,
 		0,
 		5000,
@@ -218,17 +219,17 @@ function Options:Init()
 		function(v)
 			local g = math.floor(tonumber(v) or 0)
 			if g <= 0 then
-				return "Unbegrenzt"
+				return L.OPT_UNLIMITED
 			end
-			return tostring(g) .. " Gold"
+			return string.format(L.OPT_GOLD_FMT, g)
 		end,
-		"Schützt vor versehentlich hohen Einzelkäufen (0 = unbegrenzt)."
+		L.OPT_MAX_BUYOUT_TIP
 	)
 
 	RegisterMappedSlider(
 		mainCat,
 		"ASB_OPT_MAX_COMMODITY_QTY",
-		"Max. Stapelware pro Klick",
+		L.OPT_MAX_COMM_QTY,
 		NS.DEFAULTS.maxCommodityQty,
 		1,
 		1000,
@@ -241,79 +242,79 @@ function Options:Init()
 			NS.FireCallback("OPTIONS_CHANGED")
 		end,
 		function(v)
-			return tostring(math.floor(tonumber(v) or 1)) .. " Stk."
+			return string.format(L.OPT_QTY_UNIT_FMT, math.floor(tonumber(v) or 1))
 		end,
-		"Maximale Stückzahl, die bei Stapelware standardmäßig pro Kaufvorgang vorausgewählt wird."
+		L.OPT_MAX_COMM_QTY_TIP
 	)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_CONFIRM_ITEM_BUY",
 		"confirmItemBuy",
-		"Einzel-Items vor Kauf doppelt bestätigen",
-		"Erfordert bei Einzel-Items zwei Klicks auf 'Direkt kaufen' statt 1-Klick-Sofortkauf."
+		L.OPT_CONFIRM_ITEM,
+		L.OPT_CONFIRM_ITEM_TIP
 	)
 
-	AddSectionHeader(mainLayout, "Benachrichtigung & AH-Tab")
+	AddSectionHeader(mainLayout, L.OPT_SEC_NOTIFY)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_AUTO_OPEN_TAB",
 		"autoOpenTab",
-		"Bei Treffern nach Full Scan zum Sniper-Tab wechseln",
-		"Öffnet automatisch den 'Sniper'-Tab im Auktionshaus, sobald ein Scan profitable Items findet."
+		L.OPT_AUTO_TAB,
+		L.OPT_AUTO_TAB_TIP
 	)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_PLAY_SOUND",
 		"playSound",
-		"Ton bei Treffern und Käufen abspielen",
-		"Spielt ein dezentes akustisches Signal bei neuen Sniper-Funden und erfolgreichen Käufen."
+		L.OPT_PLAY_SOUND,
+		L.OPT_PLAY_SOUND_TIP
 	)
 
 	RegisterBool(
 		mainCat,
 		"ASB_OPT_CHAT_SUMMARY",
 		"chatSummary",
-		"Zusammenfassung nach Scan im Chat anzeigen",
-		"Gibt nach jedem abgeschlossenen Scan Anzahl und Gesamtgewinn im Chat aus."
+		L.OPT_CHAT_SUMMARY,
+		L.OPT_CHAT_SUMMARY_TIP
 	)
 
-	AddSectionHeader(mainLayout, "Aktionen & Standardwerte")
+	AddSectionHeader(mainLayout, L.OPT_SEC_ACTIONS)
 
 	AddButtonRow(
 		mainLayout,
-		"Sniper-Tab im Auktionshaus",
-		"Tab öffnen",
+		L.OPT_TAB_ROW,
+		L.OPT_TAB_BTN,
 		function()
 			if NS.OpenSniperTab then
 				NS.OpenSniperTab()
 			end
 		end,
-		"Wechselt bei geöffnetem Auktionshaus direkt in den Sniper-Tab."
+		L.OPT_TAB_TIP
 	)
 
 	AddButtonRow(
 		mainLayout,
-		"Gespeicherte Auctionator-Daten prüfen",
-		"DB prüfen",
+		L.OPT_DB_ROW,
+		L.OPT_DB_BTN,
 		function()
 			NS.Scanner:AnalyzeAuctionatorDB()
 		end,
-		"Durchsucht sofort alle bereits in Auctionator gespeicherten Preise nach Vendor-Schnäppchen."
+		L.OPT_DB_TIP
 	)
 
 	AddButtonRow(
 		mainLayout,
-		"Einstellungen zurücksetzen",
-		"Standardwerte",
+		L.OPT_RESET_ROW,
+		L.OPT_RESET_BTN,
 		function()
 			NS.ResetDB()
 			NotifyAllSettings()
-			NS.Print("Alle Einstellungen auf Standardwerte zurückgesetzt.")
+			NS.Print(L.OPT_RESET_DONE)
 		end,
-		"Setzt alle Filter, Limits und Optionen wieder auf die Standardwerte zurück."
+		L.OPT_RESET_TIP
 	)
 
 	Settings.RegisterAddOnCategory(mainCat)
@@ -322,7 +323,7 @@ end
 
 function NS.OpenSettings()
 	if type(InCombatLockdown) == "function" and InCombatLockdown() then
-		NS.Print("Einstellungen können im Kampf nicht geöffnet werden.")
+		NS.Print(NS.L.OPT_COMBAT_ERR)
 		return
 	end
 	if Options.mainCategory and Settings and Settings.OpenToCategory then

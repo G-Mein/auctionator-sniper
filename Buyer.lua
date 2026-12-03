@@ -2,7 +2,7 @@ local _, NS = ...
 
 local Buyer = {
 	state = "IDLE",
-	statusText = "Wähle ein Item aus der Liste, um Live-Preise zu prüfen.",
+	statusText = NS.L.UI_SELECT_HINT,
 	isError = false,
 	selected = nil,
 	isCommodity = false,
@@ -18,7 +18,6 @@ local Buyer = {
 	targetListing = nil,
 	commodityTiers = {},
 	maxBuyableQty = 0,
-	skippedOwnQty = 0,
 	desiredQty = 0,
 	expectedTotal = 0,
 	expectedProfit = 0,
@@ -191,7 +190,7 @@ end
 function Buyer:SetError(msg)
 	self.state = "ERROR"
 	self.isError = true
-	self.statusText = tostring(msg or "Unbekannter Fehler.")
+	self.statusText = tostring(msg or NS.L.BUY_UNKNOWN_ERR)
 	self:FireState()
 end
 
@@ -215,7 +214,6 @@ function Buyer:Reset(keepSelection)
 	self.targetListing = nil
 	wipe(self.commodityTiers)
 	self.maxBuyableQty = 0
-	self.skippedOwnQty = 0
 	self.desiredQty = 0
 	self.expectedTotal = 0
 	self.expectedProfit = 0
@@ -231,7 +229,7 @@ function Buyer:Reset(keepSelection)
 		self.isCommodity = false
 		self.state = "IDLE"
 		self.isError = false
-		self.statusText = "Wähle ein Item aus der Liste, um Live-Preise zu prüfen."
+		self.statusText = NS.L.UI_SELECT_HINT
 	end
 	self:FireState()
 end
@@ -265,11 +263,11 @@ end
 
 function Buyer:EnqueueAH(fn)
 	if not NS.IsAuctionHouseOpen() then
-		self:SetError("Auktionshaus ist geschlossen.")
+		self:SetError(NS.L.BUY_AH_CLOSED)
 		return false
 	end
 	if not (Auctionator and Auctionator.AH and Auctionator.AH.Queue and Auctionator.AH.Queue.Enqueue) then
-		self:SetError("Auctionator-AH-Warteschlange nicht verfügbar.")
+		self:SetError(NS.L.BUY_NO_QUEUE)
 		return false
 	end
 
@@ -289,7 +287,7 @@ function Buyer:EnqueueAH(fn)
 		end
 		local ok, err = pcall(fn)
 		if not ok then
-			self:SetError("AH-Anfrage fehlgeschlagen: " .. tostring(err))
+			self:SetError(string.format(NS.L.BUY_QUERY_FAIL, tostring(err)))
 		end
 	end
 
@@ -320,7 +318,7 @@ function Buyer:StartBrowseFallback(entry, myGen)
 	if self.triedBrowseFallback or NS.IsIncrementalScanRunning() or not entry.name or entry.name == "" then
 		self.state = "UNAVAILABLE"
 		self.isError = false
-		self.statusText = "Nicht mehr im Auktionshaus gefunden (bereits verkauft)."
+		self.statusText = NS.L.BUY_NOT_FOUND
 		NS.Scanner:MarkItemStatus(entry.groupKey, "SOLD_OUT")
 		self:FireState()
 		return
@@ -329,7 +327,7 @@ function Buyer:StartBrowseFallback(entry, myGen)
 	self.triedBrowseFallback = true
 	self.state = "SEARCHING_BROWSE"
 	self.isError = false
-	self.statusText = "Suche exakten ItemKey über AH-Übersicht..."
+	self.statusText = NS.L.BUY_BROWSE_SEARCH
 	self:FireState()
 
 	RegisterEventList(BROWSE_EVENTS)
@@ -339,14 +337,14 @@ function Buyer:StartBrowseFallback(entry, myGen)
 		if myGen == self.requestGen and self.state == "SEARCHING_BROWSE" then
 			UnregisterEventList(BROWSE_EVENTS)
 			self.state = "UNAVAILABLE"
-			self.statusText = "Zeitüberschreitung bei der Übersichtssuche."
+			self.statusText = NS.L.BUY_BROWSE_TIMEOUT
 			self:FireState()
 		end
 	end)
 
 	self:EnqueueAH(function()
 		if NS.IsIncrementalScanRunning() then
-			error("Auctionator Full Scan läuft gerade")
+			error(NS.L.BUY_FULLSCAN_RUNNING)
 		end
 		local priceOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0
 		C_AuctionHouse.SendBrowseQuery({
@@ -362,7 +360,7 @@ function Buyer:SendLiveQuery(entry, myGen)
 	retryTimer = CancelTimer(retryTimer)
 	self.state = "SEARCHING"
 	self.isError = false
-	self.statusText = "Frage aktuelle Live-Auktionen ab..."
+	self.statusText = NS.L.BUY_LIVE_QUERY
 	self:FireState()
 
 	searchTimer = CancelTimer(searchTimer)
@@ -371,7 +369,7 @@ function Buyer:SendLiveQuery(entry, myGen)
 		if myGen == self.requestGen and self.state == "SEARCHING" then
 			self.state = "UNAVAILABLE"
 			self.isError = true
-			self.statusText = "Live-Abfrage hat nicht rechtzeitig geantwortet."
+			self.statusText = NS.L.BUY_LIVE_TIMEOUT
 			self:FireState()
 		end
 	end)
@@ -400,7 +398,7 @@ function Buyer:InspectEntry(entry, preserveFlags)
 		return
 	end
 	if not NS.IsAuctionHouseOpen() then
-		self:SetError("Bitte zuerst das Auktionshaus öffnen.")
+		self:SetError(NS.L.SCAN_OPEN_AH)
 		return
 	end
 
@@ -414,7 +412,7 @@ function Buyer:InspectEntry(entry, preserveFlags)
 	self.vendorRetryCount = prevVendorRetries
 	self.state = "LOADING_KEY"
 	self.isError = false
-	self.statusText = "Lade Item-Schlüssel..."
+	self.statusText = NS.L.BUY_LOADING_KEY
 	self:FireState()
 
 	local myGen = self.requestGen
@@ -423,7 +421,7 @@ function Buyer:InspectEntry(entry, preserveFlags)
 		if myGen == self.requestGen and self.state == "LOADING_KEY" then
 			self.state = "UNAVAILABLE"
 			self.isError = true
-			self.statusText = "Item-Schlüssel konnte nicht rechtzeitig geladen werden."
+			self.statusText = NS.L.BUY_KEY_TIMEOUT
 			self:FireState()
 		end
 	end)
@@ -530,7 +528,7 @@ function Buyer:ProcessItemResults(itemKey)
 			self.vendorRetryCount = self.vendorRetryCount + 1
 			self.state = "LOADING_KEY"
 			self.isError = false
-			self.statusText = "Lade exakten Live-Vendor-Wert..."
+			self.statusText = NS.L.BUY_LOADING_VENDOR
 			self:FireState()
 			ScheduleReinspect(entry, self.requestGen, 0.35)
 			return
@@ -538,7 +536,7 @@ function Buyer:ProcessItemResults(itemKey)
 		if ownProfitableCount > 0 then
 			self.state = "UNAVAILABLE"
 			self.isError = false
-			self.statusText = "Nur eigene Auktionen unter Vendor-Wert vorhanden."
+			self.statusText = NS.L.BUY_ONLY_OWN
 			NS.Scanner:UpdateItemFromLive(entry.groupKey, {
 				itemKey = itemKey,
 				profitableQty = ownProfitableCount,
@@ -549,7 +547,7 @@ function Buyer:ProcessItemResults(itemKey)
 		else
 			self.state = "UNAVAILABLE"
 			self.isError = false
-			self.statusText = "Keine verifizierte Auktion unter Vendor-Verkaufswert."
+			self.statusText = NS.L.BUY_NO_PROFIT_ITEM
 			NS.Scanner:MarkItemStatus(entry.groupKey, "NOT_PROFITABLE")
 		end
 		self:FireState()
@@ -581,19 +579,19 @@ function Buyer:ProcessItemResults(itemKey)
 	local money = NS.SafeGetMoney()
 	if best.buyoutAmount > money then
 		self.statusText = string.format(
-			"Live: %d Stk gefunden, aber nicht genug Gold (%s benötigt).",
+			NS.L.BUY_LIVE_NO_GOLD,
 			#listings,
 			NS.FormatMoney(best.buyoutAmount)
 		)
 	elseif db.maxBuyoutCopper > 0 and best.buyoutAmount > db.maxBuyoutCopper then
 		self.statusText = string.format(
-			"Live: Buyout %s überschreitet Sicherheitslimit (%s).",
+			NS.L.BUY_LIVE_OVER_CAP,
 			NS.FormatMoney(best.buyoutAmount),
 			NS.FormatMoney(db.maxBuyoutCopper)
 		)
 	else
 		self.statusText = string.format(
-			"Live bestätigt: %d Auktion(en) unter Vendor-Wert | Gewinn: +%s",
+			NS.L.BUY_LIVE_CONFIRMED_ITEM,
 			#listings,
 			NS.FormatMoney(best.profit)
 		)
@@ -652,14 +650,13 @@ function Buyer:ProcessCommodityResults(itemID)
 
 	self.commodityTiers = tiers
 	self.maxBuyableQty = totalQty
-	self.skippedOwnQty = skippedOwn
 
 	if totalQty == 0 or not cheapestBuyout then
 		self.desiredQty = 0
 		if skippedOwn > 0 then
 			self.state = "UNAVAILABLE"
 			self.isError = false
-			self.statusText = string.format("Nur %dx eigene Ware unter Vendor-Wert gefunden.", skippedOwn)
+			self.statusText = string.format(NS.L.BUY_ONLY_OWN_COMM, skippedOwn)
 			NS.Scanner:UpdateItemFromLive(entry.groupKey, {
 				profitableQty = skippedOwn,
 				containsOwn = true,
@@ -669,7 +666,7 @@ function Buyer:ProcessCommodityResults(itemID)
 		else
 			self.state = "UNAVAILABLE"
 			self.isError = false
-			self.statusText = "Keine Stapelware mehr unter Vendor-Verkaufswert."
+			self.statusText = NS.L.BUY_NO_PROFIT_COMM
 			NS.Scanner:MarkItemStatus(entry.groupKey, "NOT_PROFITABLE")
 		end
 		self:FireState()
@@ -694,7 +691,7 @@ function Buyer:ProcessCommodityResults(itemID)
 	self.state = "READY_COMMODITY"
 	self.isError = false
 	self.statusText = string.format(
-		"Live bestätigt: %d Stk kaufbar (Klick 1: Preis sperren, Klick 2: Kaufen).",
+		NS.L.BUY_LIVE_CONFIRMED_COMM,
 		totalQty
 	)
 	self:FireState()
@@ -744,11 +741,11 @@ end
 
 function Buyer:ExecutePrimaryAction()
 	if type(InCombatLockdown) == "function" and InCombatLockdown() then
-		self:SetError("Kauf im Kampf nicht möglich.")
+		self:SetError(NS.L.BUY_COMBAT_ERR)
 		return
 	end
 	if not NS.IsAuctionHouseOpen() then
-		self:SetError("Auktionshaus ist geschlossen.")
+		self:SetError(NS.L.BUY_AH_CLOSED)
 		return
 	end
 	local entry = self.selected
@@ -761,14 +758,14 @@ function Buyer:ExecutePrimaryAction()
 	if self.state == "READY_ITEM" then
 		local l = self.targetListing
 		if not l or not l.auctionID or not HasValidBuyLimits(l.buyoutAmount, 1, l.vendorPrice) then
-			self:SetError("Sicherheitsabbruch: Preis-, Filter- oder Goldlimit verletzt.")
+			self:SetError(NS.L.BUY_SAFETY_ABORT)
 			return
 		end
 		if db.confirmItemBuy and not self.itemBuyArmed then
 			self.itemBuyArmed = true
 			self.isError = false
 			self.statusText = string.format(
-				"Sicherheits-Bestätigung aktiv: Erneut klicken für Kauf (%s)!",
+				NS.L.BUY_CONFIRM_ARMED,
 				NS.FormatMoney(l.buyoutAmount)
 			)
 			self:FireState()
@@ -786,7 +783,7 @@ function Buyer:ExecutePrimaryAction()
 		}
 		self.state = "BUYING"
 		self.isError = false
-		self.statusText = "Sende Sofortkauf..."
+		self.statusText = NS.L.BUY_SENDING_BID
 		self:FireState()
 
 		buyTimer = CancelTimer(buyTimer)
@@ -795,7 +792,7 @@ function Buyer:ExecutePrimaryAction()
 			buyTimer = nil
 			if myGen == self.requestGen and self.state == "BUYING" then
 				self.pendingPurchase = nil
-				self:SetError("Kauf-Antwort ausgeblieben. Prüfe Live-Bestand...")
+				self:SetError(NS.L.BUY_NO_RESPONSE)
 				ScheduleReinspect(entry, myGen, 0.25)
 			end
 		end)
@@ -804,13 +801,13 @@ function Buyer:ExecutePrimaryAction()
 
 	elseif self.state == "READY_COMMODITY" then
 		if not self:CanExecutePrimary() then
-			self:SetError("Kauf durch Filter-, Geld- oder Sicherheitslimit blockiert.")
+			self:SetError(NS.L.BUY_BLOCKED_LIMIT)
 			return
 		end
 		self.state = "LOCKING_COMMODITY"
 		self.isError = false
 		self.commodityPurchaseActive = true
-		self.statusText = string.format("Reserviere %dx Stapelware & prüfe Live-Preis...", self.desiredQty)
+		self.statusText = string.format(NS.L.BUY_LOCKING_COMM, self.desiredQty)
 		RegisterEventList(PRICE_EVENTS)
 		self:FireState()
 
@@ -821,7 +818,7 @@ function Buyer:ExecutePrimaryAction()
 			if myGen == self.requestGen and self.state == "LOCKING_COMMODITY" then
 				UnregisterEventList(PRICE_EVENTS)
 				CancelActiveCommodityPurchase()
-				self:SetError("Preis-Reservierung abgelaufen.")
+				self:SetError(NS.L.BUY_LOCK_EXPIRED)
 			end
 		end)
 
@@ -830,7 +827,7 @@ function Buyer:ExecutePrimaryAction()
 	elseif self.state == "CONFIRM_COMMODITY" then
 		if not self:CanExecutePrimary() then
 			CancelActiveCommodityPurchase()
-			self:SetError("Sicherheitsabbruch vor Bestätigung.")
+			self:SetError(NS.L.BUY_ABORT_BEFORE_CONFIRM)
 			return
 		end
 		self.commodityPurchaseActive = false
@@ -844,7 +841,7 @@ function Buyer:ExecutePrimaryAction()
 		}
 		self.state = "BUYING"
 		self.isError = false
-		self.statusText = string.format("Schließe Kauf von %dx ab...", self.desiredQty)
+		self.statusText = string.format(NS.L.BUY_CONFIRMING_COMM, self.desiredQty)
 		self:FireState()
 
 		buyTimer = CancelTimer(buyTimer)
@@ -853,7 +850,7 @@ function Buyer:ExecutePrimaryAction()
 			buyTimer = nil
 			if myGen == self.requestGen and self.state == "BUYING" then
 				self.pendingPurchase = nil
-				self:SetError("Kaufbestätigung ohne Rückmeldung. Prüfe Live-Preise...")
+				self:SetError(NS.L.BUY_CONFIRM_TIMEOUT)
 				ScheduleReinspect(entry, myGen, 0.25)
 			end
 		end)
@@ -885,7 +882,7 @@ local function HandlePurchaseSuccess()
 			NS.PlayDealSound()
 		end
 		NS.Print(string.format(
-			"Gekauft: %dx %s für %s (Gewinn: +%s)",
+			NS.L.BUY_PURCHASED_CHAT,
 			p.qty or 1,
 			p.itemName or "Item",
 			NS.FormatMoney(p.cost or 0),
@@ -894,7 +891,7 @@ local function HandlePurchaseSuccess()
 	end
 	Buyer.state = "DONE"
 	Buyer.isError = false
-	Buyer.statusText = "Kauf erfolgreich! Aktualisiere Angebote..."
+	Buyer.statusText = NS.L.BUY_SUCCESS_MSG
 	NS.FireCallback("PURCHASE_SUCCEEDED", Buyer.sessionBoughtQty, Buyer.sessionProfitCopper)
 	Buyer:FireState()
 
@@ -913,12 +910,12 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 	if event == "UI_ERROR_MESSAGE" then
 		if Buyer.state == "BUYING" or Buyer.state == "LOCKING_COMMODITY" then
 			local safeMsg = NS.SafeVal(arg2) or NS.SafeVal(arg1)
-			local errMsg = safeMsg and tostring(safeMsg) or "Auktionshaus-Fehler (geschützte Meldung)"
+			local errMsg = safeMsg and tostring(safeMsg) or NS.L.BUY_PROTECTED_ERR
 			buyTimer = CancelTimer(buyTimer)
 			searchTimer = CancelTimer(searchTimer)
 			Buyer.pendingPurchase = nil
 			CancelActiveCommodityPurchase()
-			Buyer:SetError("AH-Fehler: " .. errMsg)
+			Buyer:SetError(string.format(NS.L.BUY_AH_ERR, errMsg))
 			ScheduleReinspect(entry, myGen, 0.3)
 		end
 		return
@@ -943,7 +940,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		if not has or qty == 0 then
 			Buyer.state = "UNAVAILABLE"
 			Buyer.isError = false
-			Buyer.statusText = "Keine Stapelware mehr im Auktionshaus."
+			Buyer.statusText = NS.L.BUY_NO_COMM_LEFT
 			NS.Scanner:MarkItemStatus(entry.groupKey, "SOLD_OUT")
 			Buyer:FireState()
 			return
@@ -971,7 +968,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 			else
 				Buyer.state = "UNAVAILABLE"
 				Buyer.isError = false
-				Buyer.statusText = "Nicht mehr verfügbar (bereits verkauft)."
+				Buyer.statusText = NS.L.BUY_SOLD_OUT
 				NS.Scanner:MarkItemStatus(entry.groupKey, "SOLD_OUT")
 				Buyer:FireState()
 			end
@@ -1015,14 +1012,14 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 			if Auctionator and Auctionator.AH and Auctionator.AH.GetItemKeyInfo then
 				Buyer.state = "LOADING_KEY"
 				Buyer.isError = false
-				Buyer.statusText = "Lade exakten Item-Schlüssel..."
+				Buyer.statusText = NS.L.BUY_LOADING_EXACT_KEY
 				Buyer:FireState()
 				searchTimer = C_Timer.NewTimer(SEARCH_TIMEOUT_SEC, function()
 					searchTimer = nil
 					if myGen == Buyer.requestGen and Buyer.state == "LOADING_KEY" then
 						Buyer.state = "UNAVAILABLE"
 						Buyer.isError = true
-						Buyer.statusText = "Item-Schlüssel konnte nicht rechtzeitig geladen werden."
+						Buyer.statusText = NS.L.BUY_KEY_TIMEOUT
 						Buyer:FireState()
 					end
 				end)
@@ -1042,7 +1039,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		else
 			Buyer.state = "UNAVAILABLE"
 			Buyer.isError = false
-			Buyer.statusText = "Keine passende Variante unter Vendor-Wert gefunden."
+			Buyer.statusText = NS.L.BUY_NO_VARIANT
 			NS.Scanner:MarkItemStatus(entry.groupKey, "SOLD_OUT")
 			Buyer:FireState()
 		end
@@ -1053,7 +1050,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		end
 		searchTimer = CancelTimer(searchTimer)
 		UnregisterEventList(BROWSE_EVENTS)
-		Buyer:SetError("Übersichtssuche fehlgeschlagen.")
+		Buyer:SetError(NS.L.BUY_BROWSE_FAIL)
 
 	elseif event == "COMMODITY_PRICE_UPDATED" then
 		if Buyer.state ~= "LOCKING_COMMODITY" or not entry then
@@ -1066,14 +1063,14 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		local newTotalPrice = tonumber(safe2)
 		if not newUnitPrice or not newTotalPrice or newTotalPrice <= 0 then
 			CancelActiveCommodityPurchase()
-			Buyer:SetError("Ungültiger Live-Preis vom Server.")
+			Buyer:SetError(NS.L.BUY_INVALID_PRICE)
 			return
 		end
 
 		if not HasValidBuyLimits(newTotalPrice, Buyer.desiredQty, entry.vendorPrice) then
 			CancelActiveCommodityPurchase()
 			Buyer:SetError(string.format(
-				"Abgebrochen! Live-Preis gestiegen (%s verletzt Vendor-/Filter-/Geldlimit).",
+				NS.L.BUY_LOCKED_EXCEEDS,
 				NS.FormatMoney(newTotalPrice)
 			))
 			ScheduleReinspect(entry, myGen, 0.3)
@@ -1087,13 +1084,13 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		Buyer.isError = false
 		if newTotalPrice > Buyer.expectedTotal then
 			Buyer.statusText = string.format(
-				"Preis leicht gestiegen auf %s, aber noch +%s Gewinn! Jetzt bestätigen.",
+				NS.L.BUY_LOCKED_SLIGHT_RISE,
 				NS.FormatMoney(newTotalPrice),
 				NS.FormatMoney(netProfit)
 			)
 		else
 			Buyer.statusText = string.format(
-				"Preis gesperrt: %dx für %s (Gewinn: +%s). Klicke 'Bestätigen'!",
+				NS.L.BUY_LOCKED_READY,
 				Buyer.desiredQty,
 				NS.FormatMoney(newTotalPrice),
 				NS.FormatMoney(netProfit)
@@ -1108,7 +1105,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 		searchTimer = CancelTimer(searchTimer)
 		UnregisterEventList(PRICE_EVENTS)
 		CancelActiveCommodityPurchase()
-		Buyer:SetError("Gewünschte Menge nicht mehr verfügbar. Lade Live-Bestand neu...")
+		Buyer:SetError(NS.L.BUY_QTY_UNAVAILABLE)
 		ScheduleReinspect(entry, myGen, 0.3)
 
 	elseif event == "COMMODITY_PURCHASE_SUCCEEDED" or event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
@@ -1121,7 +1118,7 @@ buyerFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
 			buyTimer = CancelTimer(buyTimer)
 			Buyer.pendingPurchase = nil
 			CancelActiveCommodityPurchase()
-			Buyer:SetError("Stapelware-Kauf fehlgeschlagen (evtl. gerade weggekauft).")
+			Buyer:SetError(NS.L.BUY_COMM_FAILED)
 			ScheduleReinspect(entry, myGen, 0.3)
 		end
 	end

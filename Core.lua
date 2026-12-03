@@ -56,7 +56,7 @@ function NS.FireCallback(eventName, ...)
 	for i = 1, #list do
 		local ok, err = pcall(list[i], ...)
 		if not ok and NS.Print then
-			NS.Print("|cffff5555Callback-Fehler (" .. tostring(eventName) .. "):|r " .. tostring(err))
+			NS.Print(string.format(NS.L.CORE_CALLBACK_ERR, tostring(eventName), tostring(err)))
 		end
 	end
 end
@@ -186,17 +186,17 @@ end
 
 function NS.FormatAge(ts)
 	if not ts then
-		return "Noch kein Scan"
+		return NS.L.CORE_NO_SCAN
 	end
 	local diff = math.max(0, time() - ts)
 	if diff < 60 then
-		return "vor wenigen Sek."
+		return NS.L.CORE_JUST_NOW
 	elseif diff < 3600 then
-		return string.format("vor %d Min.", math.floor(diff / 60))
+		return string.format(NS.L.CORE_MIN_AGO, math.floor(diff / 60))
 	elseif diff < 86400 then
-		return string.format("vor %d Std.", math.floor(diff / 3600))
+		return string.format(NS.L.CORE_HOUR_AGO, math.floor(diff / 3600))
 	else
-		return string.format("vor %d Tagen", math.floor(diff / 86400))
+		return string.format(NS.L.CORE_DAY_AGO, math.floor(diff / 86400))
 	end
 end
 

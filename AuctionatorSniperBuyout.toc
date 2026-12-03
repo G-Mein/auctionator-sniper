@@ -1,13 +1,22 @@
 ## Interface: 16001
 ## Title: Auctionator Sniper Buyout
-## Notes: Zeigt nach einem Auctionator Full Scan alle Items mit Buyout unter Vendor-Verkaufswert (sortiert pro Item & nach Gewinn) mit Direktkauf.
-## Author: Antigravity
-## Version: 1.0.0
+## Notes: Shows all items with buyout below vendor sell value after an Auctionator Full Scan (sorted by item & profit) with direct buyout. Requires Auctionator.
+## Notes-deDE: Zeigt nach einem Auctionator Full Scan alle Items mit Buyout unter Vendor-Verkaufswert (sortiert pro Item & nach Gewinn) mit Direktkauf. Benötigt Auctionator.
+## Notes-esES: Muestra todos los objetos con compra directa inferior al precio de vendedor tras un Full Scan de Auctionator (ordenados por objeto y beneficio) con compra directa. Requiere Auctionator.
+## Notes-esMX: Muestra todos los objetos con compra directa inferior al precio de vendedor tras un Full Scan de Auctionator (ordenados por objeto y beneficio) con compra directa. Requiere Auctionator.
+## Notes-frFR: Affiche tous les objets en achat immédiat sous le prix marchand après un Full Scan Auctionator (triés par objet et profit) avec achat direct. Requiert Auctionator.
+## Notes-ruRU: Показывает все предметы с выкупом ниже цены торговца после полного скана Auctionator (сортировка по предмету и прибыли) с прямой покупкой. Требует Auctionator.
+## Author: G-Mein
+## Version: 1.1.0
+## X-Website: https://github.com/G-Mein/auctionator-sniper
+# ## X-Curse-Project-ID: YOUR_PROJECT_ID
 ## Dependencies: Auctionator
+## RequiredDeps: Auctionator
 ## SavedVariables: AuctionatorSniperBuyoutDB
 ## IconTexture: Interface\AddOns\AuctionatorSniperBuyout\logo
 ## AddonCompartmentFunc: AuctionatorSniperBuyout_OnAddonCompartmentClick
 
+Locale.lua
 Core.lua
 Scanner.lua
 Buyer.lua

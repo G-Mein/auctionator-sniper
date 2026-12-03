@@ -47,21 +47,22 @@ local function SetRowTooltip(anchorFrame, entry)
 		pcall(GameTooltip.SetItemByID, GameTooltip, entry.itemID)
 	end
 
+	local L = NS.L
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddLine("|cff2ecc71Auctionator Sniper Buyout|r")
-	GameTooltip:AddDoubleLine("Günstigster Buyout:", NS.FormatMoney(entry.cheapestBuyout), 0.85, 0.85, 0.85, 1, 1, 1)
-	GameTooltip:AddDoubleLine("Vendor-Verkaufswert:", NS.FormatMoney(entry.vendorPrice), 0.85, 0.85, 0.85, 1, 0.85, 0.3)
-	GameTooltip:AddDoubleLine("Gewinn pro Stück:", "+" .. NS.FormatMoney(entry.unitProfit), 0.85, 0.85, 0.85, 0.25, 0.95, 0.45)
+	GameTooltip:AddDoubleLine(L.UI_TIP_BUYOUT, NS.FormatMoney(entry.cheapestBuyout), 0.85, 0.85, 0.85, 1, 1, 1)
+	GameTooltip:AddDoubleLine(L.UI_TIP_VENDOR, NS.FormatMoney(entry.vendorPrice), 0.85, 0.85, 0.85, 1, 0.85, 0.3)
+	GameTooltip:AddDoubleLine(L.UI_TIP_UNIT_PROFIT, "+" .. NS.FormatMoney(entry.unitProfit), 0.85, 0.85, 0.85, 0.25, 0.95, 0.45)
 	if entry.isExact then
-		GameTooltip:AddDoubleLine("Gewinn gesamt (" .. tostring(entry.profitableQty) .. "x):", "+" .. NS.FormatMoney(entry.totalProfit), 0.85, 0.85, 0.85, 0.2, 1, 0.4)
+		GameTooltip:AddDoubleLine(string.format(L.UI_TIP_TOTAL_PROFIT, entry.profitableQty or 0), "+" .. NS.FormatMoney(entry.totalProfit), 0.85, 0.85, 0.85, 0.2, 1, 0.4)
 	else
-		GameTooltip:AddDoubleLine("Mindestgewinn:", "+" .. NS.FormatMoney(entry.totalProfit) .. " (Scan-Schätzung)", 0.85, 0.85, 0.85, 1, 0.78, 0.2)
-		GameTooltip:AddLine("Hinweis: Summary-/DB-Werte; beim Klick wird die exakte Menge live geprüft.", 0.75, 0.75, 0.75, true)
+		GameTooltip:AddDoubleLine(L.UI_TIP_MIN_PROFIT, "+" .. NS.FormatMoney(entry.totalProfit) .. L.UI_TIP_ESTIMATE, 0.85, 0.85, 0.85, 1, 0.78, 0.2)
+		GameTooltip:AddLine(L.UI_TIP_SUMMARY_NOTE, 0.75, 0.75, 0.75, true)
 	end
 	if entry.containsOwn then
-		GameTooltip:AddLine("Enthält mindestens eine eigene Auktion (wird beim Kauf ignoriert).", 1, 0.82, 0.2, true)
+		GameTooltip:AddLine(L.UI_TIP_OWN_NOTE, 1, 0.82, 0.2, true)
 	end
-	GameTooltip:AddLine("Links-Klick: Live prüfen  |  Shift: Chat-Link  |  Strg: Vorschau", 0.6, 0.75, 0.9, true)
+	GameTooltip:AddLine(L.UI_TIP_CONTROLS, 0.6, 0.75, 0.9, true)
 	GameTooltip:Show()
 end
 
@@ -161,6 +162,7 @@ function AuctionatorSniperBuyoutTabMixin:OnHide()
 end
 
 function AuctionatorSniperBuyoutTabMixin:BuildUI()
+	local L = NS.L
 	-- 1. Top Header Bar (rechts vom AH-Portrait)
 	local header = CreateFrame("Frame", nil, self)
 	header:SetPoint("TOPLEFT", self, "TOPLEFT", 64, -30)
@@ -179,7 +181,9 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local summary = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	summary:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 1)
-	summary:SetText("Treffer: 0 | Gewinn: 0c | Session: 0 (0c)")
+	summary:SetJustifyH("LEFT")
+	summary:SetWordWrap(false)
+	summary:SetText(L.UI_SUMMARY_INIT)
 	self.SummaryText = summary
 
 	local function MakeTopButton(text, width, anchorTarget, onClick)
@@ -195,20 +199,21 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 		return btn
 	end
 
-	local optBtn = MakeTopButton("Optionen", 70, nil, function()
+	local optBtn = MakeTopButton(L.UI_BTN_OPTIONS, 70, nil, function()
 		if NS.OpenSettings then
 			NS.OpenSettings()
 		end
 	end)
-	local dbBtn = MakeTopButton("DB prüfen", 78, optBtn, function()
+	local dbBtn = MakeTopButton(L.UI_BTN_DB, 78, optBtn, function()
 		NS.Scanner:AnalyzeAuctionatorDB()
 	end)
-	local repBtn = MakeTopButton("Replicate", 76, dbBtn, function()
+	local repBtn = MakeTopButton(L.UI_BTN_REPLICATE, 76, dbBtn, function()
 		NS.Scanner:StartReplicateScan()
 	end)
-	MakeTopButton("Full Scan", 80, repBtn, function()
+	local fullScanBtn = MakeTopButton(L.UI_BTN_FULLSCAN, 80, repBtn, function()
 		NS.Scanner:StartFullScan()
 	end)
+	summary:SetPoint("RIGHT", fullScanBtn, "LEFT", -8, 0)
 
 	-- 2. Filter & Sort Toolbar
 	local toolbar = CreateFrame("Frame", nil, self, "BackdropTemplate")
@@ -220,7 +225,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local searchLabel = toolbar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	searchLabel:SetPoint("LEFT", toolbar, "LEFT", 8, 0)
-	searchLabel:SetText("Suche:")
+	searchLabel:SetText(L.UI_SEARCH)
 
 	local searchBox = CreateFrame("EditBox", nil, toolbar, "InputBoxTemplate")
 	searchBox:SetSize(140, 20)
@@ -250,12 +255,12 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local sortLabel = toolbar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	sortLabel:SetPoint("LEFT", clearSearchBtn, "RIGHT", 10, 0)
-	sortLabel:SetText("Sortierung:")
+	sortLabel:SetText(L.UI_SORT)
 
 	local sortProfitBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
-	sortProfitBtn:SetSize(96, 20)
+	sortProfitBtn:SetSize(108, 20)
 	sortProfitBtn:SetPoint("LEFT", sortLabel, "RIGHT", 4, 0)
-	sortProfitBtn:SetText("Nach Gewinn")
+	sortProfitBtn:SetText(L.UI_SORT_PROFIT)
 	sortProfitBtn:SetScript("OnClick", function()
 		self.scrollOffset = 0
 		NS.Scanner:SetSort("totalProfit")
@@ -264,9 +269,9 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	self.SortProfitBtn = sortProfitBtn
 
 	local sortItemBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
-	sortItemBtn:SetSize(102, 20)
+	sortItemBtn:SetSize(114, 20)
 	sortItemBtn:SetPoint("LEFT", sortProfitBtn, "RIGHT", 4, 0)
-	sortItemBtn:SetText("Pro Item (A-Z)")
+	sortItemBtn:SetText(L.UI_SORT_ITEM)
 	sortItemBtn:SetScript("OnClick", function()
 		self.scrollOffset = 0
 		NS.Scanner:SetSort("name")
@@ -276,10 +281,10 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local minLabel = toolbar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	minLabel:SetPoint("LEFT", sortItemBtn, "RIGHT", 10, 0)
-	minLabel:SetText("Min:")
+	minLabel:SetText(L.UI_MIN)
 
 	local presets = {
-		{ label = "Alle", copper = 1, width = 38 },
+		{ label = L.UI_ALL, copper = 1, width = 38 },
 		{ label = "1s", copper = 100, width = 30 },
 		{ label = "10s", copper = 1000, width = 36 },
 		{ label = "1g", copper = 10000, width = 32 },
@@ -306,7 +311,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	statusText:SetPoint("LEFT", prevPreset, "RIGHT", 8, 0)
 	statusText:SetPoint("RIGHT", toolbar, "RIGHT", -8, 0)
 	statusText:SetJustifyH("RIGHT")
-	statusText:SetText("Bereit")
+	statusText:SetText(L.MAIN_STATUS_READY)
 	self.ScanStatusText = statusText
 
 	-- 3. Results Table Container
@@ -324,13 +329,13 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	ApplyBackdrop(headerBar, 0.10, 0.13, 0.17, 0.95, 0.26, 0.30, 0.36, 0.90)
 
 	local columns = {
-		{ field = "name", label = "Item", width = 248, align = "LEFT" },
-		{ field = "qty", label = "Menge", width = 66, align = "CENTER" },
-		{ field = "buyout", label = "Buyout", width = 100, align = "RIGHT" },
-		{ field = "vendor", label = "Vendor", width = 100, align = "RIGHT" },
-		{ field = "unitProfit", label = "Gewinn/Stk", width = 96, align = "RIGHT" },
-		{ field = "totalProfit", label = "Gewinn ges.", width = 106, align = "RIGHT" },
-		{ field = nil, label = "Aktion", width = 70, align = "CENTER" },
+		{ field = "name", label = L.UI_COL_ITEM, width = 248, align = "LEFT" },
+		{ field = "qty", label = L.UI_COL_QTY, width = 66, align = "CENTER" },
+		{ field = "buyout", label = L.UI_COL_BUYOUT, width = 100, align = "RIGHT" },
+		{ field = "vendor", label = L.UI_COL_VENDOR, width = 100, align = "RIGHT" },
+		{ field = "unitProfit", label = L.UI_COL_UNIT, width = 96, align = "RIGHT" },
+		{ field = "totalProfit", label = L.UI_COL_TOTAL, width = 106, align = "RIGHT" },
+		{ field = nil, label = L.UI_COL_ACTION, width = 70, align = "CENTER" },
 	}
 	self.Columns = columns
 
@@ -393,7 +398,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local emptyText = rowsContainer:CreateFontString(nil, "OVERLAY", "GameFontDisable")
 	emptyText:SetPoint("CENTER", rowsContainer, "CENTER", 0, 0)
-	emptyText:SetText("Noch keine Treffer. Starte einen 'Full Scan' oder 'Replicate'-Scan über die Buttons oben.")
+	emptyText:SetText(L.UI_EMPTY_LIST)
 	self.EmptyText = emptyText
 
 	for i = 1, MAX_ROWS do
@@ -462,7 +467,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 		local actBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
 		actBtn:SetSize(columns[7].width - 8, 18)
 		actBtn:SetPoint("LEFT", row, "LEFT", rx + 4, 0)
-		actBtn:SetText("Prüfen")
+		actBtn:SetText(L.UI_BTN_CHECK)
 		actBtn:SetScript("OnClick", function()
 			if not row.entry then
 				return
@@ -554,7 +559,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	selName:SetPoint("TOPLEFT", selIconBtn, "TOPRIGHT", 10, -2)
 	selName:SetSize(310, 16)
 	selName:SetJustifyH("LEFT")
-	selName:SetText("Kein Item ausgewählt")
+	selName:SetText(L.UI_NO_ITEM)
 	self.SelName = selName
 
 	local selStatus = buyBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -563,7 +568,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	selStatus:SetWidth(315)
 	selStatus:SetJustifyH("LEFT")
 	selStatus:SetJustifyV("TOP")
-	selStatus:SetText("Wähle ein Item aus der Liste, um Live-Preise zu prüfen.")
+	selStatus:SetText(L.UI_SELECT_HINT)
 	self.SelStatus = selStatus
 
 	local priceLine = buyBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -582,7 +587,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 
 	local qtyLabel = buyBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	qtyLabel:SetPoint("TOPLEFT", profitLine, "BOTTOMLEFT", 0, -8)
-	qtyLabel:SetText("Menge:")
+	qtyLabel:SetText(L.UI_QTY_LABEL)
 	qtyLabel:Hide()
 	self.QtyLabel = qtyLabel
 
@@ -611,7 +616,7 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	local maxQtyBtn = CreateFrame("Button", nil, buyBar, "UIPanelButtonTemplate")
 	maxQtyBtn:SetSize(44, 20)
 	maxQtyBtn:SetPoint("LEFT", qtyBox, "RIGHT", 4, 0)
-	maxQtyBtn:SetText("Max")
+	maxQtyBtn:SetText(L.UI_BTN_MAX)
 	maxQtyBtn:SetScript("OnClick", function()
 		if NS.Buyer.maxBuyableQty > 0 then
 			NS.Buyer:SetCommodityQuantity(NS.Buyer.maxBuyableQty)
@@ -621,9 +626,9 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	self.MaxQtyBtn = maxQtyBtn
 
 	local primaryBtn = CreateFrame("Button", nil, buyBar, "UIPanelButtonTemplate")
-	primaryBtn:SetSize(196, 30)
+	primaryBtn:SetSize(212, 30)
 	primaryBtn:SetPoint("TOPRIGHT", buyBar, "TOPRIGHT", -12, -14)
-	primaryBtn:SetText("Direkt kaufen")
+	primaryBtn:SetText(L.UI_BTN_BUY_NOW)
 	primaryBtn:SetScript("OnClick", function()
 		NS.Buyer:ExecutePrimaryAction()
 	end)
@@ -631,9 +636,9 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	self.PrimaryBuyBtn = primaryBtn
 
 	local cancelBtn = CreateFrame("Button", nil, buyBar, "UIPanelButtonTemplate")
-	cancelBtn:SetSize(56, 22)
+	cancelBtn:SetSize(64, 22)
 	cancelBtn:SetPoint("TOPRIGHT", primaryBtn, "BOTTOMRIGHT", 0, -8)
-	cancelBtn:SetText("Abbr.")
+	cancelBtn:SetText(L.UI_BTN_CANCEL)
 	cancelBtn:SetScript("OnClick", function()
 		local cur = NS.Buyer.selected
 		NS.Buyer:Reset(cur ~= nil)
@@ -644,18 +649,18 @@ function AuctionatorSniperBuyoutTabMixin:BuildUI()
 	self.CancelBuyBtn = cancelBtn
 
 	local nextBtn = CreateFrame("Button", nil, buyBar, "UIPanelButtonTemplate")
-	nextBtn:SetSize(66, 22)
+	nextBtn:SetSize(68, 22)
 	nextBtn:SetPoint("RIGHT", cancelBtn, "LEFT", -4, 0)
-	nextBtn:SetText("Nächstes")
+	nextBtn:SetText(L.UI_BTN_NEXT)
 	nextBtn:SetScript("OnClick", function()
 		NS.Buyer:SelectNextItem()
 	end)
 	self.NextItemBtn = nextBtn
 
 	local refreshBtn = CreateFrame("Button", nil, buyBar, "UIPanelButtonTemplate")
-	refreshBtn:SetSize(66, 22)
+	refreshBtn:SetSize(68, 22)
 	refreshBtn:SetPoint("RIGHT", nextBtn, "LEFT", -4, 0)
-	refreshBtn:SetText("Prüfen")
+	refreshBtn:SetText(L.UI_BTN_CHECK)
 	refreshBtn:SetScript("OnClick", function()
 		if NS.Buyer.selected then
 			NS.Buyer:InspectEntry(NS.Buyer.selected)
@@ -682,16 +687,17 @@ function AuctionatorSniperBuyoutTabMixin:RefreshPresetButtons()
 end
 
 function AuctionatorSniperBuyoutTabMixin:RefreshSortToggles()
+	local L = NS.L
 	local sortField, sortAsc = NS.Scanner:GetSort()
 	if sortField == "totalProfit" then
-		self.SortProfitBtn:SetText("|cff44ff88Nach Gewinn|r")
+		self.SortProfitBtn:SetText("|cff44ff88" .. L.UI_SORT_PROFIT .. "|r")
 	else
-		self.SortProfitBtn:SetText("Nach Gewinn")
+		self.SortProfitBtn:SetText(L.UI_SORT_PROFIT)
 	end
 	if sortField == "name" then
-		self.SortItemBtn:SetText("|cff44ff88Pro Item (A-Z)|r")
+		self.SortItemBtn:SetText("|cff44ff88" .. L.UI_SORT_ITEM .. "|r")
 	else
-		self.SortItemBtn:SetText("Pro Item (A-Z)")
+		self.SortItemBtn:SetText(L.UI_SORT_ITEM)
 	end
 
 	for _, hBtn in ipairs(self.headerButtons) do
@@ -709,7 +715,7 @@ function AuctionatorSniperBuyoutTabMixin:RefreshSummary()
 	local s = NS.Scanner.summary
 	local b = NS.Buyer
 	self.SummaryText:SetText(string.format(
-		"Treffer: |cff55ff99%d|r Items (%d Stk)  |  Gesamtgewinn: |cff55ff99+%s|r  |  Session: %d gekauft (+%s)",
+		NS.L.UI_SUMMARY_FMT,
 		s.itemCount or 0,
 		s.unitCount or 0,
 		NS.FormatMoney(s.totalProfit or 0),
@@ -732,6 +738,7 @@ function AuctionatorSniperBuyoutTabMixin:RefreshStatus()
 end
 
 function AuctionatorSniperBuyoutTabMixin:RefreshTable()
+	local L = NS.L
 	local list = NS.Scanner.filteredItems
 	local visibleCount = self:GetVisibleRowCount()
 	local maxOffset = math.max(0, #list - visibleCount)
@@ -760,7 +767,7 @@ function AuctionatorSniperBuyoutTabMixin:RefreshTable()
 			local r, g, b = GetQualityColor(entry.quality)
 			local displayName = entry.name or ("Item " .. tostring(entry.itemID))
 			if entry.containsOwn then
-				displayName = "|cffffd200[Eigene]|r " .. displayName
+				displayName = L.UI_OWN_TAG .. displayName
 			end
 			row.nameText:SetText(displayName)
 			row.nameText:SetTextColor(r, g, b)
@@ -785,12 +792,12 @@ function AuctionatorSniperBuyoutTabMixin:RefreshTable()
 
 			if isSel and NS.Buyer:CanExecutePrimary() then
 				if NS.Buyer.state == "CONFIRM_COMMODITY" then
-					row.actBtn:SetText("Bestät.")
+					row.actBtn:SetText(L.UI_BTN_CONFIRM_SHORT)
 				else
-					row.actBtn:SetText("Kaufen")
+					row.actBtn:SetText(L.UI_BTN_BUY_SHORT)
 				end
 			else
-				row.actBtn:SetText("Prüfen")
+				row.actBtn:SetText(L.UI_BTN_CHECK)
 			end
 		else
 			row:Hide()
@@ -799,12 +806,13 @@ function AuctionatorSniperBuyoutTabMixin:RefreshTable()
 end
 
 function AuctionatorSniperBuyoutTabMixin:RefreshBuyerPanel()
+	local L = NS.L
 	local b = NS.Buyer
 	local entry = b.selected
 
 	if not entry then
 		self.SelIconBtn.tex:SetTexture(NS.ICON_TEXTURE)
-		self.SelName:SetText("Kein Item ausgewählt")
+		self.SelName:SetText(L.UI_NO_ITEM)
 		self.SelName:SetTextColor(0.85, 0.85, 0.85)
 		self.SelStatus:SetText(b.statusText or "")
 		self.SelStatus:SetTextColor(0.8, 0.85, 0.9)
@@ -813,7 +821,7 @@ function AuctionatorSniperBuyoutTabMixin:RefreshBuyerPanel()
 		self.QtyLabel:Hide()
 		self.QtyBox:Hide()
 		self.MaxQtyBtn:Hide()
-		self.PrimaryBuyBtn:SetText("Direkt kaufen")
+		self.PrimaryBuyBtn:SetText(L.UI_BTN_BUY_NOW)
 		self.PrimaryBuyBtn:Disable()
 		self.RefreshItemBtn:Disable()
 		self.CancelBuyBtn:Disable()
@@ -848,50 +856,50 @@ function AuctionatorSniperBuyoutTabMixin:RefreshBuyerPanel()
 			self.QtyBox:SetNumber(b.desiredQty or 1)
 		end
 		self.BuyPriceLine:SetText(string.format(
-			"Kosten: %s  |  Vendor: %s",
+			L.UI_COSTS_FMT,
 			NS.FormatMoney(b.expectedTotal),
 			NS.FormatMoney(entry.vendorPrice * (b.desiredQty or 1))
 		))
-		self.BuyProfitLine:SetText("|cff44ff88Gewinn: +" .. NS.FormatMoney(b.expectedProfit) .. "|r")
-		self.PrimaryBuyBtn:SetText(string.format("Kauf starten (%dx)", b.desiredQty or 1))
+		self.BuyProfitLine:SetText(L.UI_PROFIT_PREFIX .. NS.FormatMoney(b.expectedProfit) .. "|r")
+		self.PrimaryBuyBtn:SetText(string.format(L.UI_BTN_START_BUY_FMT, b.desiredQty or 1))
 	elseif b.state == "CONFIRM_COMMODITY" then
 		self.QtyLabel:Hide()
 		self.QtyBox:Hide()
 		self.MaxQtyBtn:Hide()
 		self.BuyPriceLine:SetText(string.format(
-			"Gesperrt: %s  |  Vendor: %s",
+			L.UI_LOCKED_FMT,
 			NS.FormatMoney(b.confirmedTotal),
 			NS.FormatMoney(entry.vendorPrice * (b.desiredQty or 1))
 		))
-		self.BuyProfitLine:SetText("|cff33ff77Netto-Gewinn: +" .. NS.FormatMoney(b.confirmedProfit) .. "|r")
-		self.PrimaryBuyBtn:SetText(string.format("JETZT KAUFEN (%dx)", b.desiredQty or 1))
+		self.BuyProfitLine:SetText(L.UI_NET_PROFIT_PREFIX .. NS.FormatMoney(b.confirmedProfit) .. "|r")
+		self.PrimaryBuyBtn:SetText(string.format(L.UI_BTN_BUY_CONFIRM_FMT, b.desiredQty or 1))
 	elseif b.state == "READY_ITEM" and b.targetListing then
 		self.QtyLabel:Hide()
 		self.QtyBox:Hide()
 		self.MaxQtyBtn:Hide()
 		self.BuyPriceLine:SetText(string.format(
-			"Buyout: %s  |  Vendor: %s",
+			L.UI_BUYOUT_FMT,
 			NS.FormatMoney(b.targetListing.buyoutAmount),
 			NS.FormatMoney(b.targetListing.vendorPrice)
 		))
-		self.BuyProfitLine:SetText("|cff44ff88Gewinn: +" .. NS.FormatMoney(b.targetListing.profit) .. "|r")
+		self.BuyProfitLine:SetText(L.UI_PROFIT_PREFIX .. NS.FormatMoney(b.targetListing.profit) .. "|r")
 		if b.itemBuyArmed then
-			self.PrimaryBuyBtn:SetText("KAUF BESTÄTIGEN!")
+			self.PrimaryBuyBtn:SetText(L.UI_BTN_CONFIRM_ITEM)
 		else
-			self.PrimaryBuyBtn:SetText("Direkt kaufen")
+			self.PrimaryBuyBtn:SetText(L.UI_BTN_BUY_NOW)
 		end
 	elseif b.state == "LOCKING_COMMODITY" or b.state == "BUYING" then
 		self.QtyLabel:Hide()
 		self.QtyBox:Hide()
 		self.MaxQtyBtn:Hide()
-		self.PrimaryBuyBtn:SetText("Wird ausgeführt...")
+		self.PrimaryBuyBtn:SetText(L.UI_BTN_WORKING)
 	else
 		self.QtyLabel:Hide()
 		self.QtyBox:Hide()
 		self.MaxQtyBtn:Hide()
-		self.BuyPriceLine:SetText("Vendor: " .. NS.FormatMoney(entry.vendorPrice))
+		self.BuyPriceLine:SetText(L.UI_VENDOR_PREFIX .. NS.FormatMoney(entry.vendorPrice))
 		self.BuyProfitLine:SetText("")
-		self.PrimaryBuyBtn:SetText("Direkt kaufen")
+		self.PrimaryBuyBtn:SetText(L.UI_BTN_BUY_NOW)
 	end
 
 	if b:CanExecutePrimary() then

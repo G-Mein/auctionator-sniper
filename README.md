@@ -3,8 +3,13 @@
 Companion-Addon fuer **Auctionator** auf **WoW Forever (`1.60.1.71037`, `## Interface: 16001`)**.
 Findet nach jedem Auctionator Full Scan (sowohl Standard-FullScan als auch Replicate-Scan oder bestehender Auctionator-Datenbank) alle vendorbaren Items, deren AH-Buyout unter dem NPC-Vendor-Verkaufswert liegt, und erlaubt den sicheren Direktkauf per Hardware-Klick.
 
+- **Repository:** `https://github.com/G-Mein/auctionator-sniper`
+- **Benoetigtes Addon (Required Dependency):** **Auctionator** (`## Dependencies: Auctionator` / `## RequiredDeps: Auctionator` - ohne installiertes Auctionator wird dieses Addon nicht geladen)
+- **Sprachen:** Englisch (`enUS`/`enGB` Fallback), Deutsch (`deDE`), Spanisch (`esES`/`esMX`), Franzoesisch (`frFR`), Russisch (`ruRU`)
+
 ## Installation
-Ordner `AuctionatorSniperBuyout` nach `_forever_\Interface\AddOns\AuctionatorSniperBuyout\` legen (`Dependencies: Auctionator` v352).
+- **CurseForge:** Nach Release-Build direkt ueber die CurseForge-App installieren (Auctionator wird als Pflicht-Abhaengigkeit benoetigt).
+- **Manuell:** Ordner `AuctionatorSniperBuyout` nach `_forever_\Interface\AddOns\AuctionatorSniperBuyout\` legen (zusammen mit **Auctionator**).
 
 ## Funktionen
 - **Nativer AH-Tab `Sniper`**: Integriert sich als 5. Auctionator-Tab im Auktionshaus (bestehende Tabs 1..4 bleiben unveraendert) und zeigt im Tab-Titel die aktuelle Trefferzahl `Sniper (N)`.

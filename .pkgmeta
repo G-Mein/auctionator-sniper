@@ -1,0 +1,14 @@
+package-as: AuctionatorSniperBuyout
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .gitignore
+  - AI_MEMORY.md
+  - anforderungen-fachlich.md
+  - anforderungen-technisch.md
+  - AuctionatorSniperBuyout.png
+  - logo.png
+  - README.md
